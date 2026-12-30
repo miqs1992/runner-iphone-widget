@@ -1,6 +1,15 @@
 # When to Run
 
-An iPhone Home Screen widget that reads the hourly weather forecast and suggests the best time to go for a run today. The widget's on-screen text is in Polish.
+An iPhone Home Screen widget that reads the hourly weather forecast and suggests the best time to go for a run today. The widget speaks Polish or English.
+
+## Language
+
+Touch and hold the widget, tap **Edit Widget** and pick **Język / Language**:
+
+- **Auto** (default): Polish on a phone set to Polish, English otherwise.
+- **Polski** or **English**: always that language.
+
+All on-screen text, dates, number formats and VoiceOver labels follow the choice. The strings live in the `TEXT` object in `widget.js` (`pl` and `en`), so adding another language means one more entry there, one more choice in `settings.option`, and a line in `textOf` that maps the choice to the entry.
 
 ## What it looks like
 

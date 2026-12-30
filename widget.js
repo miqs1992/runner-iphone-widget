@@ -207,7 +207,7 @@ function tile(c, W, H, d, i, x, y, w, h) {
     T(c, v.h, x + m, y + 27, F(19, 700), ink, "left", w - 2 * m);
     c.layer({ globalAlpha: v.past ? 0.5 : 1 }, () => icon(c, v.icon, x + m + 13, y + 54, 32));
     T(c, v.t, x + w - m + 2, y + 61, F(15, 700), ink, "right", w - 2 * m - 28);
-    if (v.past) return T(c, "minęło", x + m, y + h - 12, F(13, 600), ink, "left", w - 2 * m);
+    if (v.past) return T(c, d.txt.past, x + m, y + h - 12, F(13, 600), ink, "left", w - 2 * m);
     dropSign(c, x + m + 5, y + h - 17, 14, "#8FE3FF");
     T(c, v.rain, x + m + 15, y + h - 12, F(13, 700), WHITE, "left", w - 2 * m - 13);
   }
@@ -268,7 +268,7 @@ function small(c, w, h, d) {
     icon(c, r.icon, w - 33, 25, 36);
     glass(c, w, h, d, 11, 48, w - 22, 54, 25, false);
     T(c, r.range, w / 2, 87, F(32, 800), WHITE, "center", w - 46);
-    T(c, "reszta dnia do " + r.until, 16, 124, F(13, 700), WHITE, "left", w - 32);
+    T(c, d.txt.restSmall + r.until, 16, 124, F(13, 700), WHITE, "left", w - 32);
     dropSign(c, 21, 140, 14, "#8FE3FF");
     return T(c, r.rain, 32, 144, F(13, 700), WHITE, "left", w - 52);
   }
@@ -322,17 +322,17 @@ function others(c, W, H, d, y, h) {
     T(c, v.h, x + 14, y + h / 2 + 7, F(20, 700), ink, "left", 56);
     c.layer({ globalAlpha: v.past ? 0.5 : 1 }, () => icon(c, v.icon, x + 81, y + h / 2, 26));
     T(c, v.t, x + w - 13, y + 24, F(16, 700), ink, "right", 42);
-    T(c, v.past ? "minęło" : v.rain, x + w - 13, y + 43, F(12, 700), ink, "right", 46);
+    T(c, v.past ? d.txt.past : v.rain, x + w - 13, y + 43, F(12, 700), ink, "right", 46);
   });
 }
 function chart(c, W, H, d, y, h) {
   const x = 12, w = W - 24, n = d.hours.length, x0 = x + 20, dx = (w - 40) / Math.max(1, n - 1), base = y + h - 24, top = y + 44;
   glass(c, W, H, d, x, y, w, h, 24, false);
   dropSign(c, x + 20, y + 17, 13, "#8FE3FF");
-  T(c, d.peak ? "opady, maks. " + d.peak + "/h" : "bez opadów", x + 30, y + 21, F(12, 700), WHITE, "left", 140);
+  T(c, d.peak ? d.txt.rainMax + d.peak + "/h" : d.txt.noRain, x + 30, y + 21, F(12, 700), WHITE, "left", 140);
   // the line is the chance of rain, so it is drawn in the white of rain, never in the amber of the run
   c.strokeStyle = CHANCE; c.lineWidth = 2.6; c.lineCap = "round"; c.beginPath(); c.moveTo(x + w - 128, y + 17); c.lineTo(x + w - 116, y + 17); c.stroke();
-  T(c, "szansa opadów", x + w - 16, y + 21, F(12, 600), WHITE, "right", 96);
+  T(c, d.txt.chance, x + w - 16, y + 21, F(12, 600), WHITE, "right", 96);
   c.strokeStyle = "rgba(255,255,255,0.3)"; c.lineWidth = 1; c.beginPath(); c.moveTo(x0 - 6, base + 0.5); c.lineTo(x + w - 14, base + 0.5); c.stroke();
   if (!n) return;
   const max = Math.max(1, ...d.hours.map(o => o.mm)), Y = p => base - 3 - p / 100 * (base - 3 - top), hi = d.hours.reduce((a, o, i) => o.prob > d.hours[a].prob ? i : a, 0);
@@ -350,7 +350,7 @@ function chart(c, W, H, d, y, h) {
 }
 function foot(c, w, d, y) {
   T(c, d.gear, 18, y, F(13, 700), WHITE, "left", 168);
-  T(c, "słońce " + d.sun + "–" + d.set, w - 18, y, F(12, 600), WHITE, "right", 132);
+  T(c, d.txt.sun + d.sun + "–" + d.set, w - 18, y, F(12, 600), WHITE, "right", 132);
 }
 function large(c, w, h, d) {
   if (!frontOnly(d)) scene(c, w, h, d);
@@ -438,7 +438,29 @@ function sunTimes(ms, lat, lon) {
   const half = Math.acos(Math.max(-1, Math.min(1, cos))) / rad / 360, at = j => (j + 10957.5) * 86400000;
   return { up: at(noon - half), down: at(noon + half) };
 }
-const clock = (ms, ctx) => new Intl.DateTimeFormat("pl-PL", { // the words are Polish, so are the hours
+// ---- language: a setting, Auto follows the phone (Polish for a Polish phone, else English)
+const settingsOf = ctx => ctx.settings ?? Object.fromEntries(Object.entries(widget.settings).map(([key, s]) => [key, s.default]));
+const TEXT = {
+  pl: {
+    loc: "pl-PL", days: ["Dziś, ", "Jutro, ", "Pojutrze, "], heads: ["Biegaj dziś", "Biegaj jutro", "Biegaj pojutrze"],
+    verdicts: ["Świetne warunki", "Dobre warunki", "Da się pobiec", "Kiepskie warunki"], dataFrom: "Dane z ", rest: "Reszta dnia do ",
+    done: "Pobiegane", doneGear: "Trening zaliczony", gusts: "porywy ", feels: "odcz. ", dry: "sucho", noForecast: "Brak prognozy",
+    title: "Kiedy biegać", today: "Dziś", here: "Tutaj", rainLine: "opady: ", until: " do ",
+    gear: { icy: "Ślisko", lamp: "czołówka", jacket: "kurtka", wind: "silny wiatr", gloves: "rękawiczki", water: "woda", light: "lekki strój" },
+    txt: { past: "minęło", rainMax: "opady, maks. ", noRain: "bez opadów", chance: "szansa opadów", sun: "słońce ", restSmall: "reszta dnia do " },
+  },
+  en: {
+    loc: "en-GB", days: ["Today, ", "Tomorrow, ", "In 2 days, "], heads: ["Run today", "Run tomorrow", "Run in 2 days"],
+    verdicts: ["Great conditions", "Good conditions", "Runnable", "Poor conditions"], dataFrom: "Data from ", rest: "Weather until ",
+    done: "Run done", doneGear: "Workout done", gusts: "gusts ", feels: "feels ", dry: "dry", noForecast: "No forecast",
+    title: "When to run", today: "Today", here: "Here", rainLine: "rain: ", until: " until ",
+    gear: { icy: "Slippery", lamp: "headlamp", jacket: "jacket", wind: "strong wind", gloves: "gloves", water: "water", light: "light kit" },
+    txt: { past: "past", rainMax: "rain, max ", noRain: "no rain", chance: "chance of rain", sun: "sun ", restSmall: "until " },
+  },
+};
+const polish = ctx => { const v = settingsOf(ctx).option; return v === "Polski" || (v !== "English" && /^pl/i.test(ctx.locale || "")); };
+const textOf = ctx => TEXT[polish(ctx) ? "pl" : "en"];
+const clock = (ms, ctx) => new Intl.DateTimeFormat(textOf(ctx).loc, { // 24-hour clock in both languages
    hour: "numeric", minute: "2-digit", timeZone: ctx.timeZone }).format(ms);
 const dark = (ms, s) => { const u = sunTimes(ms, s.lat, s.lon); return ms < u.up - 1200000 || ms + HOUR / 2 > u.down + 1200000; };
 function near(rows, ms, hours = 3) { // the entry of that hour; far ahead the forecast has one for every 6 hours
@@ -483,12 +505,12 @@ function windowsOf(now, s, rows, target = 0) { // the 3 windows of ONE day: toda
   return base || { wins: [] };
 }
 function dataOf(ctx) {
-  const s = ctx.state, now = ctx.now, rows = (s.rows || []).map(row), refresh = "Odśwież", dash = "—";
+  const s = ctx.state, now = ctx.now, rows = (s.rows || []).map(row), L = textOf(ctx), txt = L.txt, refresh = "", dash = "—";
   const F = ctx.units.temperature === "fahrenheit", us = ctx.units.system !== "metric", unit = us ? "mph" : "km/h";
   const deg = t => String(Math.round(F ? t * 1.8 + 32 : t) || 0), letter = F ? "°F" : "°C", kmh = v => Math.round(us ? v / 1.609 : v);
-  const inch = ctx.units.system === "us", rain = mm => (inch ? mm / 25.4 : mm).toLocaleString("pl-PL", { maximumFractionDigits: inch ? 2 : 1 }) + (inch ? " in" : " mm");
+  const inch = ctx.units.system === "us", rain = mm => (inch ? mm / 25.4 : mm).toLocaleString(L.loc, { maximumFractionDigits: inch ? 2 : 1 }) + (inch ? " in" : " mm");
   const { wins, best, later } = windowsOf(now, s, rows, s.next?.[ctx.family]);
-  if (wins.length < 3) return { later: false, ran: false, date: "Dziś", place: s.place || HOME.name, now: dash, refresh, sky: "night", best: 1, head: "Kiedy biegać", verdict: "Brak prognozy", gear: dash, sun: dash, set: dash, hours: [], peak: "", wins: Array(3).fill({ h: dash, icon: "cloud", t: dash, feels: "", rain: dash, chance: "", gust: dash, past: false }) };
+  if (wins.length < 3) return { later: false, ran: false, txt, date: L.today, place: s.place || HOME.name, now: dash, refresh, sky: "night", best: 1, head: L.title, verdict: L.noForecast, gear: dash, sun: dash, set: dash, hours: [], peak: "", wins: Array(3).fill({ h: dash, icon: "cloud", t: dash, feels: "", rain: dash, chance: "", gust: dash, past: false }) };
   const ran = !!s.ran?.[dayKey(best.ms)], old = now - s.at > 3 * HOUR, sun = sunTimes(best.ms, s.lat, s.lon);
   const nowRow = near(rows, now), from = new Date(best.ms); from.setHours(7, 0, 0, 0); // the chart: 7:00 to 22:00 of the day shown, the hours one runs
   const hours = Array.from({ length: 16 }, (_, i) => from.getTime() + i * HOUR).map(ms => ({ ms, o: rows.find(r => r.t === ms) })).filter(p => p.o);
@@ -496,11 +518,11 @@ function dataOf(ctx) {
   const winOf = w => {
     const h = clock(w.ms, ctx), o = w.o;
     if (!o) return { h, icon: "cloud", t: dash, feels: "", rain: dash, chance: "", gust: dash, past: w.past };
-    return { h, icon: iconOf(o, dark(w.ms, s)), t: deg(o.temp) + letter, feels: "odcz. " + deg(feels(o)) + "°", rain: o.mm < 0.05 ? "sucho" : rain(o.mm), chance: o.mm < 0.05 && o.prob < 10 ? "" : Math.round(o.prob) + "%", gust: kmh(o.gust) + " " + unit, past: w.past };
+    return { h, icon: iconOf(o, dark(w.ms, s)), t: deg(o.temp) + letter, feels: L.feels + deg(feels(o)) + "°", rain: o.mm < 0.05 ? L.dry : rain(o.mm), chance: o.mm < 0.05 && o.prob < 10 ? "" : Math.round(o.prob) + "%", gust: kmh(o.gust) + " " + unit, past: w.past };
   };
   const day = {
-    later, ran, refresh, date: ["Dziś, ", "Jutro, ", "Pojutrze, "][best.n] + new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "short", timeZone: ctx.timeZone }).format(best.ms),
-    place: s.place, now: nowRow ? deg(nowRow.temp) + letter : dash, sun: clock(sun.up, ctx), set: clock(sun.down, ctx),
+    later, ran, refresh, txt, date: L.days[best.n] + new Intl.DateTimeFormat(L.loc, { day: "numeric", month: "short", timeZone: ctx.timeZone }).format(best.ms),
+    place: s.place || L.here, now: nowRow ? deg(nowRow.temp) + letter : dash, sun: clock(sun.up, ctx), set: clock(sun.down, ctx),
     peak: Math.max(0, ...hours.map(p => p.o.mm)) >= 0.05 ? rain(Math.max(...hours.map(p => p.o.mm))) : "",
   };
   if (ran) { // already run that day: no hour to suggest, only the weather of the rest of it, until 22:00
@@ -513,18 +535,18 @@ function dataOf(ctx) {
     const lo = Math.min(...span.map(r => r.temp)), hi = Math.max(...span.map(r => r.temp)), mm = span.reduce((a, r) => a + r.mm, 0), gust = Math.max(...span.map(r => r.gust));
     const m = slots[1].o || span[0], night = dark(mid, s), ic = m ? iconOf(m, night) : "cloud", until = clock(end, ctx);
     return {
-      ...day, best: -1, sky: "done", head: "Pobiegane", gear: "Trening zaliczony",
-      verdict: old ? "Dane z " + clock(s.at, ctx) : "Reszta dnia do " + until,
-      rest: { range: !span.length ? dash : deg(lo) === deg(hi) ? deg(lo) + letter : deg(lo) + "–" + deg(hi) + letter, until, rain: !span.length ? dash : mm < 0.05 ? "sucho" : rain(mm), wind: span.length ? "porywy " + kmh(gust) + " " + unit : dash, icon: ic },
+      ...day, best: -1, sky: "done", head: L.done, gear: L.doneGear,
+      verdict: old ? L.dataFrom + clock(s.at, ctx) : L.rest + until,
+      rest: { range: !span.length ? dash : deg(lo) === deg(hi) ? deg(lo) + letter : deg(lo) + "–" + deg(hi) + letter, until, rain: !span.length ? dash : mm < 0.05 ? L.dry : rain(mm), wind: span.length ? L.gusts + kmh(gust) + " " + unit : dash, icon: ic },
       wins: slots.map(winOf), hours: hours.map(p => ({ h: new Date(p.ms).getHours(), prob: p.o.prob, mm: p.o.mm, best: false })),
     };
   }
   const night = dark(best.ms, s), icon = iconOf(best.o, night), f = feels(best.o);
-  const gear = [icy(rows, best.o) && "Ślisko", night && "czołówka", best.o.mm >= 0.1 && "kurtka", best.o.gust >= 60 && "silny wiatr", f <= 4 && "rękawiczki", f > 20 && "woda"].filter(Boolean).slice(0, 3).join(", ") || "lekki strój";
+  const G = L.gear, gear = [icy(rows, best.o) && G.icy, night && G.lamp, best.o.mm >= 0.1 && G.jacket, best.o.gust >= 60 && G.wind, f <= 4 && G.gloves, f > 20 && G.water].filter(Boolean).slice(0, 3).join(", ") || G.light;
   return {
     ...day, best: wins.indexOf(best), sky: skyOf(best.ms, icon, night),
-    head: ["Biegaj dziś", "Biegaj jutro", "Biegaj pojutrze"][best.n],
-    verdict: old ? "Dane z " + clock(s.at, ctx) : best.score >= 75 ? "Świetne warunki" : best.score >= 55 ? "Dobre warunki" : best.score >= 35 ? "Da się pobiec" : "Kiepskie warunki",
+    head: L.heads[best.n],
+    verdict: old ? L.dataFrom + clock(s.at, ctx) : L.verdicts[best.score >= 75 ? 0 : best.score >= 55 ? 1 : best.score >= 35 ? 2 : 3],
     wins: wins.map(winOf), gear: gear[0].toUpperCase() + gear.slice(1),
     hours: hours.map(p => ({ h: new Date(p.ms).getHours(), prob: p.o.prob, mm: p.o.mm, best: p.ms === best.ms })),
   };
@@ -555,6 +577,9 @@ const SWAP = { curve: "smooth", duration: 0.35 };
 widget = {
   layout: 2,
   largeText: true,
+  settings: {
+    option: { title: "Język / Language", type: "list", choices: ["Auto", "Polski", "English"], default: "Auto" },
+  },
   initialState: { next: {}, rows: [], place: "", lat: HOME.lat, lon: HOME.lon, at: 0, spins: 0, ran: {} },
   refreshMinutes: 60,
   leftOut: { small: ["refresh", "day", "ran"] },
@@ -562,7 +587,7 @@ widget = {
     let spot = HOME;
     try {
       const p = await location.current({ maxAge: 1800, place: true });
-      spot = { name: p.place?.city || p.place?.name || "Tutaj", lat: Math.round(p.latitude * 100) / 100, lon: Math.round(p.longitude * 100) / 100 };
+      spot = { name: p.place?.city || p.place?.name || "", lat: Math.round(p.latitude * 100) / 100, lon: Math.round(p.longitude * 100) / 100 };
     } catch (e) { console.log("no location, home is used"); }
     let rows;
     try { rows = await fromMet(spot.lat, spot.lon); } catch (e) { rows = await fromOpenMeteo(spot.lat, spot.lon); }
@@ -578,19 +603,19 @@ widget = {
     Object.assign(ctx.state, { rows, place: spot.name, lat: spot.lat, lon: spot.lon, at: ctx.now });
   },
   render(ctx) {
-    const d = { ...dataOf(ctx), largeText: ctx.largeText }, v = d.wins[d.best];
+    const d = { ...dataOf(ctx), largeText: ctx.largeText }, v = d.wins[d.best], pl = polish(ctx);
     const back = { layer: "back", sky: d.sky, later: d.later, ran: d.ran, largeText: d.largeText }, ahead = { ...d, layer: "front" };
     return ZStack({ align: "topLeading", fullBleed: true, containerBackground: GROUND, animation: { ...SWAP, value: d.later } },
       Canvas({ key: JSON.stringify(back), id: "sky-" + d.sky, transition: "opacity" }, (c, w, h) => picture(c, w, h, back)),
-      Canvas({ key: JSON.stringify(ahead), id: d.later ? "later" : "today", transition: d.later ? "move:trailing" : "move:leading", label: "Najlepsza pora na bieganie i pogoda" }, (c, w, h) => picture(c, w, h, ahead)),
-      Text(d.ran ? "Pobiegane, " + d.rest.range : v.h + ", " + v.t, { color: "clear", font: 11, width: 120, lineLimit: 1, offset: { x: 20, y: 60 } }),
+      Canvas({ key: JSON.stringify(ahead), id: d.later ? "later" : "today", transition: d.later ? "move:trailing" : "move:leading", label: pl ? "Najlepsza pora na bieganie i pogoda" : "Best time to run and the weather" }, (c, w, h) => picture(c, w, h, ahead)),
+      Text(d.ran ? d.head + ", " + d.rest.range : v.h + ", " + v.t, { color: "clear", font: 11, width: 120, lineLimit: 1, offset: { x: 20, y: 60 } }),
       places(ctx, d).map(({ name, offset, width, height }) => name === "day"
-        ? Button({ action: "day", label: d.later ? "Wróć do bliższego dnia" : "Następny dzień", offset }, Rectangle({ fill: "clear", width, height }))
+        ? Button({ action: "day", label: d.later ? (pl ? "Wróć do bliższego dnia" : "Back to the nearer day") : (pl ? "Następny dzień" : "Next day"), offset }, Rectangle({ fill: "clear", width, height }))
         : name === "ran"
-        ? Button({ action: "ran", label: d.ran ? "Pobiegane, cofnij" : "Oznacz: pobiegłem", offset },
+        ? Button({ action: "ran", label: d.ran ? (pl ? "Pobiegane, cofnij" : "Run done, undo") : (pl ? "Oznacz: pobiegłem" : "Mark as run"), offset },
           ZStack({ align: "topLeading", width, height }, Rectangle({ fill: "clear", width, height }),
             Icon("person-simple-run", { font: 17, style: "fill", color: "#FFFFFF", width: 28, height: 28, hidden: d.ran, offset: { x: 8, y: ctx.family === "extraLarge" ? 2 : 0 } })))
-        : Button({ action: "refresh", label: "Odśwież prognozę", offset },
+        : Button({ action: "refresh", label: pl ? "Odśwież prognozę" : "Refresh forecast", offset },
           ZStack({ align: "topLeading", width, height }, Rectangle({ fill: "clear", width, height }),
             // one full clockwise turn each time a tap brings new data: iOS animates nothing while it waits
             Icon("arrow-clockwise", { font: 17, style: "bold", color: "#FFFFFF", width: 28, height: 28, rotation: (ctx.state.spins || 0) * 360, animation: { curve: "easeInOut", duration: 0.6, value: ctx.state.spins || 0 }, offset: { x: 8, y: ctx.family === "extraLarge" ? 2 : 0 } })))));
@@ -617,22 +642,22 @@ widget = {
   },
   lockScreen: {
     circular: ctx => {
-      const d = dataOf(ctx), v = d.wins[d.best];
-      return VStack({ spacing: 0 }, Icon(d.ran ? "check-circle" : "person-simple-run", { font: 20, style: "fill", label: d.ran ? "Pobiegane" : "Bieganie" }),
+      const d = dataOf(ctx), v = d.wins[d.best], pl = polish(ctx);
+      return VStack({ spacing: 0 }, Icon(d.ran ? "check-circle" : "person-simple-run", { font: 20, style: "fill", label: d.ran ? (pl ? "Pobiegane" : "Run done") : (pl ? "Bieganie" : "Running") }),
         Text(d.ran ? d.rest.range : v.h, { font: 15, weight: "semibold", lineLimit: 1, minScale: 0.6 }));
     },
     rectangular: ctx => {
-      const d = dataOf(ctx), v = d.wins[d.best];
+      const d = dataOf(ctx), v = d.wins[d.best], L = textOf(ctx);
       if (d.ran) return VStack({ align: "leading", spacing: 0, maxWidth: "infinity", frameAlign: "leading" },
-        Text("Pobiegane", { font: 15, weight: "semibold", lineLimit: 1, minScale: 0.6 }),
-        Text(d.rest.range + " do " + d.rest.until, { font: 15, lineLimit: 1, minScale: 0.6 }),
-        Text("opady: " + d.rest.rain, { font: 15, color: "secondary", lineLimit: 1, minScale: 0.6 }));
+        Text(d.head, { font: 15, weight: "semibold", lineLimit: 1, minScale: 0.6 }),
+        Text(d.rest.range + L.until + d.rest.until, { font: 15, lineLimit: 1, minScale: 0.6 }),
+        Text(L.rainLine + d.rest.rain, { font: 15, color: "secondary", lineLimit: 1, minScale: 0.6 }));
       return VStack({ align: "leading", spacing: 0, maxWidth: "infinity", frameAlign: "leading" },
         Text(d.head + " " + v.h, { font: 15, weight: "semibold", lineLimit: 1, minScale: 0.6 }),
         Text(v.t + " " + v.feels, { font: 15, lineLimit: 1, minScale: 0.6 }),
-        Text("opady: " + v.rain, { font: 15, color: "secondary", lineLimit: 1, minScale: 0.6 }));
+        Text(L.rainLine + v.rain, { font: 15, color: "secondary", lineLimit: 1, minScale: 0.6 }));
     },
-    inline: ctx => { const d = dataOf(ctx), v = d.wins[d.best]; return Text(d.ran ? "Pobiegane, " + d.rest.range : d.head + " " + v.h); },
+    inline: ctx => { const d = dataOf(ctx), v = d.wins[d.best]; return Text(d.ran ? d.head + ", " + d.rest.range : d.head + " " + v.h); },
   },
 };
 
