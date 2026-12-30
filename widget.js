@@ -407,7 +407,7 @@ function places(frame) {
 })();
 
 const HOUR = 3600000;
-// <fill-me>: the fallback place, used when the phone gives no location (see README, "Uzupełnij przed użyciem")
+// <fill-me>: the fallback place, used when the phone gives no location (see README, "Fill in before use")
 const HOME = { name: "<fill-me>", lat: <fill-me>, lon: <fill-me> };
 const row = r => ({ t: r[0], temp: r[1], wind: r[2] * 3.6, gust: r[3] * 3.6, mm: r[4], prob: r[5], sym: r[6] });
 const feels = o => { // wind chill, as in the morning summary

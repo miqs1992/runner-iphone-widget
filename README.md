@@ -1,79 +1,79 @@
-# Kiedy biegać
+# When to Run
 
-Widżet na ekran główny iPhone'a, który na podstawie godzinowej prognozy pogody podpowiada, o której dziś najlepiej pobiegać.
+An iPhone Home Screen widget that reads the hourly weather forecast and suggests the best time to go for a run today. The widget's on-screen text is in Polish.
 
-## Jak wygląda
+## What it looks like
 
-Zrzuty z podglądu widżetu dla Gdyni, z prognozą MET Norway z 30 grudnia 2026 około 17:30. Na telefonie napisy są systemową czcionką zaokrągloną.
+Preview renders of the widget for Gdynia, Poland, using the MET Norway forecast of 30 December 2026 at about 17:30. On the phone the text uses the system rounded font.
 
-| | Przed biegiem | Po oznaczeniu „pobiegane” |
+| | Before the run | Marked as run |
 | --- | --- | --- |
-| Mały | <img src="screenshots/small.png" width="180"> | <img src="screenshots/small-done.png" width="180"> |
-| Średni | <img src="screenshots/medium.png" width="380"> | <img src="screenshots/medium-done.png" width="380"> |
-| Duży | <img src="screenshots/large.png" width="380"> | <img src="screenshots/large-done.png" width="380"> |
+| Small | <img src="screenshots/small.png" width="180"> | <img src="screenshots/small-done.png" width="180"> |
+| Medium | <img src="screenshots/medium.png" width="380"> | <img src="screenshots/medium-done.png" width="380"> |
+| Large | <img src="screenshots/large.png" width="380"> | <img src="screenshots/large-done.png" width="380"> |
 
-Działa w silniku widżetów aplikacji Claude (iOS 26.4+). Kod nie uruchomi się samodzielnie w przeglądarce ani w Node. Korzysta z globali, które daje tylko ten silnik: `Canvas`, `ZStack`, `Button`, `Icon`, `location`, `fetch` z listą dozwolonych hostów oraz obiektu `widget`.
+The widget runs in the widget engine of the Claude app (iOS 26.4+). The code does not run on its own in a browser or in Node. It relies on globals that only this engine provides: `Canvas`, `ZStack`, `Button`, `Icon`, `location`, `fetch` limited to allowed hosts, and the `widget` object.
 
-## Uzupełnij przed użyciem
+## Fill in before use
 
-W `widget.js` jest jedno miejsce oznaczone `<fill-me>`: zapasowa lokalizacja, której widżet używa, gdy telefon nie poda swojej.
+`widget.js` has one spot marked `<fill-me>`: the fallback location, used when the phone does not provide its own.
 
 ```js
-// <fill-me>: the fallback place, used when the phone gives no location (see README, "Uzupełnij przed użyciem")
+// <fill-me>: the fallback place, used when the phone gives no location (see README, "Fill in before use")
 const HOME = { name: "<fill-me>", lat: <fill-me>, lon: <fill-me> };
 ```
 
-Podmień trzy wartości:
+Replace the three values:
 
-| Pole | Co wpisać | Przykład |
+| Field | What to enter | Example |
 | --- | --- | --- |
-| `name` | nazwa miejscowości pokazywana w nagłówku, w cudzysłowie | `"Gdynia"` |
-| `lat` | szerokość geograficzna, liczba bez cudzysłowu | `54.52` |
-| `lon` | długość geograficzna, liczba bez cudzysłowu | `18.53` |
+| `name` | place name shown in the header, in quotes | `"Gdynia"` |
+| `lat` | latitude, a number without quotes | `54.52` |
+| `lon` | longitude, a number without quotes | `18.53` |
 
-Przykład po uzupełnieniu:
+Filled in:
 
 ```js
 const HOME = { name: "Gdynia", lat: 54.52, lon: 18.53 };
 ```
 
-Współrzędne najprościej wziąć z Map Google: kliknij prawym przyciskiem w miejsce na mapie, pierwsza pozycja menu to `szerokość, długość`. Dwa miejsca po przecinku (około 1 km) w zupełności wystarczą do prognozy pogody. Jeśli repozytorium jest publiczne, lepiej wpisać centrum miasta niż okolice domu.
+The easiest source of coordinates is Google Maps: right-click a spot on the map, and the first menu item is `latitude, longitude`. Two decimal places (about 1 km) are plenty for a weather forecast. In a public repository, prefer a city centre over your own neighbourhood.
 
-Dopóki zostaje `<fill-me>`, plik nie jest poprawnym JavaScriptem i widżet się nie wczyta.
+While `<fill-me>` is still there, the file is not valid JavaScript and the widget will not load.
 
-## Pliki
+## Files
 
-- `widget.js`: cały widżet. Pobieranie pogody, wybór okien biegowych, rysowanie i akcje guzików.
-- `widget.json`: nazwa, opis, dozwolone hosty (`api.met.no`, `api.open-meteo.com`) i użycie lokalizacji.
+- `widget.js`: the whole widget. Fetching the weather, choosing the run windows, drawing and button actions.
+- `widget.json`: name, look, allowed hosts (`api.met.no`, `api.open-meteo.com`) and location use.
 
-## Jak działa
+## How it works
 
-**Pogoda.** Główne źródło to MET Norway (yr.no), godzinowa prognoza. Gdy nie odpowiada, widżet bierze Open-Meteo, które uzupełnia też minione godziny bieżącego dnia. Dane odświeżają się mniej więcej co godzinę, a guzikiem odświeżania także od razu.
+**Weather.** The main source is MET Norway (yr.no), with an hourly forecast. When it does not respond, the widget falls back to Open-Meteo, which also fills in the hours of today that have already passed. Data refreshes about every hour, and right away with the refresh button.
 
-**Okna biegowe.**
+**Run windows.**
 
-- Dni robocze: 8:00, 17:00 i 20:00.
-- Weekendy i święta (polskie dni ustawowo wolne, Wielkanoc liczona na bieżący rok): okna co 2 godziny od 8:00 do 18:00.
+- Weekdays: 8:00, 17:00 and 20:00.
+- Weekends and Polish public holidays (Easter computed for the current year): windows every 2 hours from 8:00 to 18:00.
 
-Każde okno dostaje ocenę. Najmocniej obniżają ją opady i ich prawdopodobieństwo. Wiatr liczy się dopiero przy porywach powyżej 50 km/h. Do tego dochodzą temperatura odczuwalna (wind chill), oblodzenie po opadach przy około 0°C, burza i ciemność. Okno z najwyższą oceną jest polecane i wyróżnione bursztynowym kolorem.
+Each window gets a score. Precipitation and its probability lower it the most. Wind only counts once gusts exceed 50 km/h. Feels-like temperature (wind chill), icing after rain around 0°C, thunderstorms and darkness also count. The window with the highest score is recommended and highlighted in amber.
 
-**Guziki** (rozmiar średni i duży, wspólny pasek w nagłówku):
+**Buttons** (medium and large sizes, one shared bar in the header):
 
-- **Biegacz / ptaszek:** oznacza dzień jako pobiegany. Widżet przestaje wtedy polecać godzinę i pokazuje pogodę na resztę dnia do 22:00: zakres temperatur, sumę opadów i porywy. Tło robi się zielone. Ponowne stuknięcie cofa oznaczenie. Znaczniki są w `ctx.state.ran` pod kluczem z datą i same wygasają po upływie dnia.
-- **Odświeżanie:** pobiera prognozę od razu. Strzałka obraca się raz, gdy przyjdą nowe dane.
-- **Strzałka:** przełącza na następny dzień i z powrotem. Data i kafelki przesuwają się w bok (0,35 s), a niebo i guziki stoją w miejscu.
+- **Runner / tick:** marks the day as run. The widget then stops suggesting an hour and shows the weather for the rest of the day until 22:00: temperature range, total precipitation and gusts. The background turns green. Tapping again undoes the mark. Marks live in `ctx.state.ran`, keyed by date, and expire once the day has passed.
+- **Refresh:** fetches the forecast right away. The arrow spins once when new data arrives.
+- **Arrow:** switches to the next day and back. The date and tiles slide sideways (0.35 s), while the sky and the buttons stay in place.
 
-**Rozmiary.**
+**Sizes.**
 
-| Rozmiar | Co pokazuje |
+| Size | What it shows |
 | --- | --- |
-| Mały | polecana godzina, temperatura, opady |
-| Średni | trzy kafelki z oknami dnia |
-| Duży | główny panel, dwa pozostałe okna, wykres opadów od 7:00 do 22:00 (słupki: mm/h, jasna linia: szansa opadów, bursztynowy pas: polecana godzina), wskazówka ubioru, wschód i zachód słońca |
+| Small | recommended hour, temperature, precipitation |
+| Medium | three tiles with the day's windows |
+| Large | main panel, the two other windows, a precipitation chart from 7:00 to 22:00 (bars: mm/h, light line: chance of precipitation, amber band: recommended hour), clothing hint, sunrise and sunset |
 
-Są też widżety na ekran blokady: okrągły, prostokątny i tekstowy nad zegarem.
+There are also Lock Screen widgets: circular, rectangular and an inline line above the clock.
 
-## Uwagi
+## Notes
 
-- Grafika jest rysowana na dwóch warstwach `Canvas`. Tło (niebo i pasek guzików) stoi w miejscu. Pierwszy plan (data i szklane kafelki) dostaje przejście `move` przy zmianie dnia.
-- Funkcja `__parts()` i sekcja `// PARTS` na końcu pliku to pomocnicze funkcje silnika widżetów, np. `midnights`.
+- The picture is drawn on two `Canvas` layers. The background (sky and button bar) stays still. The foreground (date and glass tiles) gets a `move` transition when the day changes.
+- The `__parts()` function and the `// PARTS` section at the end of the file are helper functions of the widget engine, such as `midnights`.
