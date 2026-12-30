@@ -2,6 +2,16 @@
 
 Widżet na ekran główny iPhone'a, który na podstawie godzinowej prognozy pogody podpowiada, o której dziś najlepiej pobiegać.
 
+## Jak wygląda
+
+Zrzuty z podglądu widżetu dla Gdyni, z prognozą MET Norway z 30 grudnia 2026 około 17:30. Na telefonie napisy są systemową czcionką zaokrągloną.
+
+| | Przed biegiem | Po oznaczeniu „pobiegane” |
+| --- | --- | --- |
+| Mały | <img src="screenshots/small.png" width="180"> | <img src="screenshots/small-done.png" width="180"> |
+| Średni | <img src="screenshots/medium.png" width="380"> | <img src="screenshots/medium-done.png" width="380"> |
+| Duży | <img src="screenshots/large.png" width="380"> | <img src="screenshots/large-done.png" width="380"> |
+
 Działa w silniku widżetów aplikacji Claude (iOS 26.4+). Kod nie uruchomi się samodzielnie w przeglądarce ani w Node. Korzysta z globali, które daje tylko ten silnik: `Canvas`, `ZStack`, `Button`, `Icon`, `location`, `fetch` z listą dozwolonych hostów oraz obiektu `widget`.
 
 ## Uzupełnij przed użyciem
