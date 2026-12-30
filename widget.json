@@ -1,0 +1,34 @@
+{
+ "skill": "97be1c24.9e1b06d7",
+ "harness": "1.7",
+ "name": "Kiedy biegać",
+ "prompt": "Widget z pogodą i sugestią, o której biegać, dla mojej aktualnej lokalizacji. Zawsze okna z obecnego dnia, data nad kafelkami. Najważniejsze są opady, wiatr mniej przeszkadza. Dni robocze: 8:00, potem 20:00, potem 17:00; weekendy i święta: ok. 8:00 albo najlepsze inne okno. Ładne ikony, inne tło pod polecanym oknem w średnim. Strzałka przełącza na następny dzień, z płynnym przejściem w bok zamiast kwadratowej podmiany całego obrazu. Obok guzik ze strzałką odświeżania, który ręcznie pobiera dane, a strzałka obraca się, gdy przyjdą. Wykres opadów od 7 do 22, w innych godzinach nie biegam; linia podpisana jako szansa opadów, nie w złotym kolorze (złoty mylił się z szansą na bieganie). Guzik, którym oznaczam, że w dany dzień już pobiegłem: wtedy nie sugeruje godziny, tylko pokazuje ogólną pogodę na resztę dnia.",
+ "look": {
+  "level": 3,
+  "style": "Liquid Glass",
+  "idea": "o której dziś najlepiej biegać",
+  "hero": "polecana godzina",
+  "archetype": "tiles",
+  "palette": "niebo i bursztynowe szkło",
+  "type": "rounded"
+ },
+ "hosts": [
+  "api.met.no",
+  "api.open-meteo.com"
+ ],
+ "location": true,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 60
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 60
+  }
+ ]
+}
